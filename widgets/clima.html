@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clima para mis 2 horas afuera</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.card h3{margin:0 0 4px;font-size:14px}
+.big{font:600 24px/1.2 var(--mono)}
+.verdict{margin-top:6px;font-size:13.5px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.hours{display:flex;gap:3px;margin-top:8px;align-items:flex-end;height:38px}
+.hours i{flex:1;background:var(--accent);border-radius:2px 2px 0 0;min-height:2px;opacity:.85}
+.hl{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="eyebrow" id="lugar">Clima</div>
+<div class="row" id="dias"><div class="card muted">Cargando el pronóstico…</div></div>
+<p class="muted" style="font-size:12px;margin:10px 0 0">Si llueve: saltos y escaleras en casa, y gallinas con capa. Fuente: Open-Meteo.</p>
+<script>
+const q = new URLSearchParams(location.search);
+const lat = parseFloat(q.get("lat")), lon = parseFloat(q.get("lon"));
+const lugar = (q.get("lugar") || "").slice(0, 40);
+const $ = id => document.getElementById(id);
+$("lugar").textContent = lugar ? `Clima · ${lugar}` : "Clima";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function veredicto(lluvia, uv){
+  const v = lluvia >= 60 ? ["bad","🌧️ Plan B: saltos y escaleras en casa"] : lluvia >= 30 ? ["warn","🌦️ Afuera, pero con capa y ropa de cambio"] : ["ok","☀️ Afuera completo"];
+  const u = uv >= 8 ? " · UV muy alto: bloqueador y gorra desde la mañana" : uv >= 6 ? " · UV alto: bloqueador" : "";
+  return `<div class="verdict ${v[0]}">${v[1]}</div>${u ? `<div class="verdict warn">${u.slice(3)}</div>` : ""}`;
+}
+
+async function cargar(){
+  if (!isFinite(lat) || !isFinite(lon)) { $("dias").innerHTML = `<div class="card">Falta el lugar. Agrega <span class="num">?lat=…&lon=…&lugar=…</span> al enlace.</div>`; return; }
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation_probability&daily=uv_index_max,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FGuayaquil&forecast_days=2`;
+  try {
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    const html = [0,1].map(k => {
+      const fecha = d.daily.time[k];
+      const idx = d.hourly.time.map((t,i)=>[t,i]).filter(([t]) => t.startsWith(fecha));
+      const manana = idx.filter(([t]) => { const h = +t.slice(11,13); return h >= 6 && h < 8; }).map(([,i]) => i);
+      const lluvia = Math.max(...manana.map(i => d.hourly.precipitation_probability[i] ?? 0));
+      const temp = Math.round(manana.reduce((s,i)=>s+d.hourly.temperature_2m[i],0)/manana.length);
+      const dia = idx.filter(([t]) => { const h = +t.slice(11,13); return h >= 6 && h <= 21; });
+      const barras = dia.map(([,i]) => `<i title="${d.hourly.time[i].slice(11,16)}: ${d.hourly.precipitation_probability[i]} % de lluvia" style="height:${Math.max(2,d.hourly.precipitation_probability[i])}%"></i>`).join("");
+      return `<div class="card">
+        <h3>${k === 0 ? "Hoy" : "Mañana"} · 6:10–8:10</h3>
+        <div class="big">${temp}° · ${lluvia} %</div>
+        <div class="muted" style="font-size:12.5px">lluvia en mis 2 h · día ${Math.round(d.daily.temperature_2m_min[k])}°–${Math.round(d.daily.temperature_2m_max[k])}° · UV ${Math.round(d.daily.uv_index_max[k])}</div>
+        ${veredicto(lluvia, d.daily.uv_index_max[k])}
+        <div class="hours" aria-label="Probabilidad de lluvia por hora, de 6:00 a 21:00">${barras}</div>
+        <div class="hl"><span>6:00</span><span>14:00</span><span>21:00</span></div>
+      </div>`;
+    }).join("");
+    $("dias").innerHTML = html;
+  } catch (e) {
+    $("dias").innerHTML = `<div class="card">No pude traer el pronóstico (${esc(e.message || "sin conexión")}). Vuelve a abrir la página en un rato.</div>`;
+  }
+}
+cargar(); setInterval(cargar, 30*60*1000);
+</script>
+</body>
+</html>

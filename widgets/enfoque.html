@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enfoque</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.modes{display:flex;gap:6px;flex-wrap:wrap}
+.face{display:flex;align-items:center;gap:18px;margin-top:14px;flex-wrap:wrap}
+.ring{position:relative;width:132px;height:132px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;font:600 28px/1 var(--mono)}
+.info{display:grid;gap:6px;min-width:0}
+.info h2{margin:0;font-size:18px}
+.ctl{display:flex;gap:6px;margin-top:4px}
+.count{font-size:13px}
+</style>
+</head>
+<body>
+<div class="modes" role="group" aria-label="Tipo de bloque">
+  <button data-m="profundo" class="on">🎓 Profundo 50 + 10 + 50</button>
+  <button data-m="corto">⏱️ Corto 25 + 5</button>
+  <button data-m="cierre">🌙 Cierre 15</button>
+</div>
+<div class="face">
+  <div class="ring" aria-hidden="true">
+    <svg width="132" height="132" viewBox="0 0 132 132"><circle cx="66" cy="66" r="58" fill="none" stroke="var(--line)" stroke-width="9"/><circle id="arc" cx="66" cy="66" r="58" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" stroke-dasharray="364.4" stroke-dashoffset="0"/></svg>
+    <div class="t num" id="tiempo">50:00</div>
+  </div>
+  <div class="info">
+    <div class="eyebrow" id="paso">Paso 1 de 3</div>
+    <h2 id="que">Enfoque · celular en otro cuarto</h2>
+    <div class="ctl"><button id="go" class="on">▶ Empezar</button><button id="reset">↺ Reiniciar</button></div>
+    <div class="count muted" id="hoy">Bloques terminados hoy: 0</div>
+  </div>
+</div>
+<p class="muted" style="font-size:12.5px;margin:12px 0 0">Al terminar cada paso suena un aviso. Si me distraigo: celular a otro cuarto y reinicio.</p>
+<script>
+const MODOS = {
+  profundo: [[50,"Enfoque · celular en otro cuarto"],[10,"Descanso: me paro, agua, miro lejos"],[50,"Enfoque · segunda vuelta"]],
+  corto: [[25,"Enfoque"],[5,"Descanso"]],
+  cierre: [[15,"Cierre: recuerdo activo, Anki, Mis 6 y tomates de mañana"]],
+};
+let modo = "profundo", paso = 0, restante = 0, total = 0, corriendo = false, fin = 0, tick = null;
+const $ = id => document.getElementById(id);
+const hoyKey = () => "enfoque-" + new Date().toLocaleDateString("en-CA");
+function leerHoy(){ try { return +localStorage.getItem(hoyKey()) || 0; } catch { return 0; } }
+function sumarHoy(){ try { localStorage.setItem(hoyKey(), leerHoy()+1); } catch {} }
+function cargar(){ const [m,t] = MODOS[modo][paso]; total = restante = m*60; $("que").textContent = t; $("paso").textContent = `Paso ${paso+1} de ${MODOS[modo].length}`; pintar(); }
+function pintar(){
+  const mm = Math.floor(restante/60), ss = restante%60;
+  $("tiempo").textContent = `${mm}:${String(ss).padStart(2,"0")}`;
+  $("arc").style.strokeDashoffset = (364.4 * (1 - restante/total)).toFixed(1);
+  $("go").textContent = corriendo ? "⏸ Pausa" : (restante < total ? "▶ Seguir" : "▶ Empezar");
+  $("hoy").textContent = `Bloques terminados hoy: ${leerHoy()}`;
+  document.title = corriendo ? `${$("tiempo").textContent} · ${MODOS[modo][paso][1].split(" ")[0]}` : "Enfoque";
+}
+function sonar(){
+  try { const a = new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.35,0.7].forEach(d => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination);
+      g.gain.setValueAtTime(0.0001,a.currentTime+d); g.gain.exponentialRampToValueAtTime(0.3,a.currentTime+d+0.02); g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+d+0.3);
+      o.start(a.currentTime+d); o.stop(a.currentTime+d+0.32); }); } catch {}
+}
+function step(){
+  restante = Math.max(0, Math.round((fin - Date.now())/1000));
+  if (restante === 0){
+    sonar(); clearInterval(tick); corriendo = false;
+    if (paso < MODOS[modo].length-1){ paso++; cargar(); arrancar(); return; }
+    sumarHoy(); paso = 0; cargar(); return;
+  }
+  pintar();
+}
+function arrancar(){ corriendo = true; fin = Date.now() + restante*1000; clearInterval(tick); tick = setInterval(step, 250); pintar(); }
+$("go").onclick = () => { if (corriendo){ corriendo = false; clearInterval(tick); pintar(); } else arrancar(); };
+$("reset").onclick = () => { corriendo = false; clearInterval(tick); paso = 0; cargar(); };
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+  modo = b.dataset.m; document.querySelectorAll("[data-m]").forEach(x => x.classList.toggle("on", x === b));
+  corriendo = false; clearInterval(tick); paso = 0; cargar();
+});
+cargar();
+</script>
+</body>
+</html>

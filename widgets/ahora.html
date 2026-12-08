@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ahora toca</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.clock{font:600 34px/1 var(--mono)}
+.now{margin-top:12px}
+.now h2{margin:6px 0 2px;font-size:20px;line-height:1.25}
+.min{margin-top:8px;font-size:13px}
+.min b{color:var(--warn)}
+.next{margin-top:10px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.grid .card span{display:block;font-size:12px;color:var(--muted)}
+.grid .card b{display:block;font:600 17px/1.3 var(--mono);margin:2px 0 6px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><div class="eyebrow" id="dia">—</div><div class="clock num" id="reloj">--:--</div></div>
+  <div class="muted" id="proverbio" style="font-size:13px"></div>
+</div>
+
+<div class="card now" aria-live="polite">
+  <div class="eyebrow">Ahora toca</div>
+  <h2 id="ahora">—</h2>
+  <div class="muted" id="hasta"></div>
+  <div class="min" id="minimo"></div>
+  <div class="next" id="sigue"></div>
+</div>
+
+<div class="grid">
+  <div class="card"><span>Mis 66 días (4 dic → 7 feb)</span><b id="d66">—</b><div class="bar"><i id="b66"></i></div></div>
+  <div class="card"><span>Mi década (→ 26 oct 2036)</span><b id="dDec">—</b><div class="bar"><i id="bDec"></i></div></div>
+</div>
+
+<script>
+/* Hora de Ecuador continental, sin importar dónde esté el dispositivo */
+const TZ = "America/Guayaquil";
+const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+
+// [hora inicio "HH:MM", qué, mínimo del día malo (opcional)]
+const SEMANA = [
+  ["00:00","😴 Dormir","Celular fuera del cuarto"],
+  ["06:00","🌅 Arranque: agua, cama tendida, oración 2 min, ropa de afuera","Pies al piso apenas suena. Cama tendida"],
+  ["06:10","🌳 Mis 2 horas afuera: correr con inglés → entreno → gallinero → trabajo afuera","10 min trotando + comida y agua a las gallinas"],
+  ["08:10","🚿 Ducha + skincare"],
+  ["08:25","🙏 Devocional","1 versículo + una oración corta"],
+  ["08:40","🍳 Desayuno"],
+  ["09:00","🧹 Barro toda la casa + la zona del día","Barrer sala y cocina (5 min)"],
+  ["09:30","📚 Bloque profundo de la U (50 + 10 + 50)","1 pomodoro de 25 min"],
+  ["11:30","☕ Pausa corta"],
+  ["11:40","📚 Bloque corto de la U (25 + 5)"],
+  ["12:30","🏢 1 acción de mi empresa","Anoto lo que entró y salió hoy (1 min)"],
+  ["12:45","📖 Lectura","5 páginas"],
+  ["13:15","🍳 Cocino el almuerzo y dejo la cocina limpia","Lavo los platos"],
+  ["14:40","🌬️ Respiro"],
+  ["15:00","💻 Moodle · Bloque de Obsesión · 20 min de curso","5–10 min de curso"],
+  ["17:20","🚀 Modo despegue: celular a otro cuarto, pre-lectura de la clase"],
+  ["18:00","🎓 Clases"],
+  ["22:00","🌙 Mi cierre: tomates de mañana + ✅ Mis 6","Marco mis 6 casillas"],
+  ["22:30","😴 A la cama (celular fuera desde las 22:15)","Celular fuera del cuarto antes de las 23:00"],
+];
+const DESDE_14_DIC = { "14:40": ["🚦 Plataforma del curso de manejo (20 min)"] };
+const SABADO = [
+  ["00:00","😴 Dormir"],
+  ["06:00","🌅 Arranque"],["06:10","🏃 Correr"],["06:30","💪 Brazos"],
+  ["07:05","🌳 El proyecto grande con mis manos"],["08:10","🚿 Ducha"],["08:25","🙏 Devocional","1 versículo + una oración corta"],
+  ["08:40","🍳 Desayuno"],["09:00","🧪 Laboratorio (2 h)","1 pomodoro de 25 min"],["11:00","🍳 Cocino un plato nuevo"],
+  ["13:30","🛒 Compras"],["14:15","🐔 Rancho con mi abuelo + gallinero"],["15:00","🇬🇧 Inglés: tutoría (Zoom)"],
+  ["16:00","🌳 Libre o afuera"],["18:00","🎮 Play sin culpa"],["20:00","❤️ Familia"],["22:30","😴 A la cama"],
+];
+const DOMINGO = [
+  ["00:00","😴 Dormir"],
+  ["07:30","🌅 Me levanto: casa del mes y clean boy"],["09:00","🔨 Proyecto con mis manos"],["11:30","🥘 Meal prep"],
+  ["13:20","🍽️ Almuerzo en familia sin celular"],["15:00","🎬 Mis 2 videos de la semana"],
+  ["17:00","📊 Revisión del domingo (15 min): lleno mi fila de los 66 días y elijo UN ajuste"],["17:30","🌳 Descanso activo"],
+  ["22:00","🌙 Cierre"],["22:30","😴 A la cama"],
+];
+// Clases por día (lun=1 … vie=5) según mi tabla de clases
+const CLASES = {
+  1:"Probabilidad 18:00 · Estructura de Datos 20:00",
+  2:"Programación 2 18:00 · Probabilidad (tutoría) 20:00 · Habilidades 21:00",
+  3:"Habilidades (tutoría) 18:00 · Fundamentos CD e IA 19:00",
+  4:"Fundamentos (tutoría) 18:00 · Programación 2 (tutoría) 19:00 · Estructura (tutoría) 20:00",
+  5:"Inglés A2 en vivo 20:00",
+};
+const SIN_CLASES = [["2026-12-21","2027-01-01"]];   // vacaciones UNACH
+
+function ahoraEC() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",weekday:"short"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const iso = `${p.year}-${p.month}-${p.day}`;
+  return { iso, h:+p.hour, m:+p.minute, s:+p.second, dow:new Date(iso+"T12:00:00Z").getUTCDay(), dia:+p.day, mes:+p.month-1, anio:+p.year };
+}
+const mins = hhmm => { const [h,m] = hhmm.split(":").map(Number); return h*60+m; };
+const fmt = x => { const h = Math.floor(x/60)%24, m = x%60; return `${h}:${String(m).padStart(2,"0")}`; };
+const enRango = (iso, rangos) => rangos.some(([a,b]) => iso >= a && iso <= b);
+const diasEntre = (a,b) => Math.round((Date.parse(b+"T12:00:00Z") - Date.parse(a+"T12:00:00Z"))/864e5);
+
+function plan(t) {
+  if (t.dow === 6) return SABADO;
+  if (t.dow === 0) return DOMINGO;
+  let p = SEMANA.map(r => r.slice());
+  if (t.iso >= "2026-12-14") p = p.map(r => DESDE_14_DIC[r[0]] ? [r[0], ...DESDE_14_DIC[r[0]]] : r);
+  const vac = enRango(t.iso, SIN_CLASES);
+  p = p.map(r => {
+    if (r[0] === "18:00") return vac ? ["18:00","🎄 Vacaciones: sin clases. Tiempo con la familia"] : ["18:00","🎓 Clases: " + (CLASES[t.dow] || "revisa Moodle")];
+    if (r[0] === "17:20" && vac) return ["17:20","🌳 Libre"];
+    return r;
+  });
+  return p;
+}
+
+function pintar() {
+  const t = ahoraEC(), p = plan(t), ahora = t.h*60 + t.m;
+  let i = 0; for (let k = 0; k < p.length; k++) if (mins(p[k][0]) <= ahora) i = k;
+  const cur = p[i], nxt = p[i+1];
+  document.getElementById("dia").textContent = `${DIAS[t.dow]} ${t.dia} ${MESES[t.mes]} · Ecuador`;
+  document.getElementById("reloj").textContent = `${t.h}:${String(t.m).padStart(2,"0")}`;
+  document.getElementById("proverbio").textContent = `📖 Proverbio de hoy: Proverbios ${Math.min(t.dia,31)}`;
+  document.getElementById("ahora").textContent = cur[1];
+  const fin = nxt ? mins(nxt[0]) : 24*60;
+  document.getElementById("hasta").textContent = `Desde las ${cur[0].replace(/^0/,"")} · quedan ${fin-ahora} min`;
+  document.getElementById("minimo").innerHTML = cur[2] ? `🆘 <b>Día malo:</b> ${cur[2]}. Cero nunca.` : "";
+  document.getElementById("sigue").innerHTML = nxt ? `<span class="muted">Sigue a las ${nxt[0].replace(/^0/,"")}:</span> ${nxt[1]}` : `<span class="muted">Mañana:</span> 🌅 Arranque`;
+
+  const d = diasEntre("2026-12-04", t.iso) + 1, tot = 66;
+  document.getElementById("d66").textContent = d < 1 ? `Empieza en ${1-d} días` : d > tot ? "¡66 de 66! 🏁" : `Día ${d} de ${tot}`;
+  document.getElementById("b66").style.width = Math.max(0, Math.min(100, d/tot*100)) + "%";
+  const dd = diasEntre("2026-10-26", t.iso), dt = diasEntre("2026-10-26", "2036-10-26");
+  document.getElementById("dDec").textContent = `${(dd/dt*100).toFixed(1).replace(".",",")} % · faltan ${(dt-dd).toLocaleString("es")} días`;
+  document.getElementById("bDec").style.width = Math.max(0.5, dd/dt*100) + "%";
+}
+pintar(); setInterval(pintar, 15000);
+</script>
+</body>
+</html>
