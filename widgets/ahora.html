@@ -33,8 +33,8 @@
 </div>
 
 <div class="grid">
-  <div class="card"><span>Mis 66 días (4 dic → 7 feb)</span><b id="d66">—</b><div class="bar"><i id="b66"></i></div></div>
-  <div class="card"><span>Mi década (→ 26 oct 2036)</span><b id="dDec">—</b><div class="bar"><i id="bDec"></i></div></div>
+  <div class="card"><span id="retoN">Mis 66 días (4 dic → 7 feb)</span><b id="d66">—</b><div class="bar"><i id="b66"></i></div></div>
+  <div class="card"><span id="decN">Mi década (→ 26 oct 2036)</span><b id="dDec">—</b><div class="bar"><i id="bDec"></i></div></div>
 </div>
 
 <script>
@@ -61,7 +61,7 @@ const SEMANA = [
   ["14:40","🌬️ Respiro"],
   ["15:00","💻 Moodle · Bloque de Obsesión · 20 min de curso","5–10 min de curso"],
   ["17:20","🚀 Modo despegue: celular a otro cuarto, pre-lectura de la clase"],
-  ["18:00","🎓 Clases"],
+  ["18:00","🎓 Clases: {clases}"],
   ["22:00","🌙 Mi cierre: tomates de mañana + ✅ Mis 6","Marco mis 6 casillas"],
   ["22:30","😴 A la cama (celular fuera desde las 22:15)","Celular fuera del cuarto antes de las 23:00"],
 ];
@@ -71,7 +71,7 @@ const SABADO = [
   ["06:00","🌅 Arranque"],["06:10","🏃 Correr"],["06:30","💪 Brazos"],
   ["07:05","🌳 El proyecto grande con mis manos"],["08:10","🚿 Ducha"],["08:25","🙏 Devocional","1 versículo + una oración corta"],
   ["08:40","🍳 Desayuno"],["09:00","🧪 Laboratorio (2 h)","1 pomodoro de 25 min"],["11:00","🍳 Cocino un plato nuevo"],
-  ["13:30","🛒 Compras"],["14:15","🐔 Rancho con mi abuelo + gallinero"],["15:00","🇬🇧 Inglés: tutoría (Zoom)"],
+  ["13:30","🛒 Compras"],["14:15","🐔 Rancho con mi abuelo + gallinero"],["15:00","🎓 Clases: {clases}"],
   ["16:00","🌳 Libre o afuera"],["18:00","🎮 Play sin culpa"],["20:00","❤️ Familia"],["22:30","😴 A la cama"],
 ];
 const DOMINGO = [
@@ -88,8 +88,30 @@ const CLASES = {
   3:"Habilidades (tutoría) 18:00 · Fundamentos CD e IA 19:00",
   4:"Fundamentos (tutoría) 18:00 · Programación 2 (tutoría) 19:00 · Estructura (tutoría) 20:00",
   5:"Inglés A2 en vivo 20:00",
+  6:"Inglés A2 (tutoría) 15:00",
 };
-const SIN_CLASES = [["2026-12-21","2027-01-01"]];   // vacaciones UNACH
+let SIN_CLASES = [["2026-12-21","2027-01-01"]];   // vacaciones UNACH
+let RETO = { n: "Mis 66 días", i: "2026-12-04", d: 66 };
+let DEC = { i: "2026-10-26", f: "2036-10-26" };
+let EXTRA_14 = true;
+
+/* Configuración propia de cada semestre: ?c=… (la genera configurador.html) */
+(function cargarConfig(){
+  const raw = new URLSearchParams(location.search).get("c");
+  if (!raw) return;
+  try {
+    const b64 = raw.replace(/-/g,"+").replace(/_/g,"/");
+    const cfg = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    const ok = a => Array.isArray(a) && a.every(x => Array.isArray(x) && /^\d{1,2}:\d{2}$/.test(x[0]) && typeof x[1] === "string");
+    const ord = a => a.map(x => [x[0].padStart(5,"0"), String(x[1]).slice(0,140), x[2] ? String(x[2]).slice(0,120) : undefined]).sort((p,q) => p[0] < q[0] ? -1 : 1);
+    if (ok(cfg.w)) { SEMANA.length = 0; SEMANA.push(...ord(cfg.w)); if (SEMANA[0][0] !== "00:00") SEMANA.unshift(["00:00","😴 Dormir"]); EXTRA_14 = false; }
+    if (ok(cfg.s)) { SABADO.length = 0; SABADO.push(...ord(cfg.s)); if (SABADO[0][0] !== "00:00") SABADO.unshift(["00:00","😴 Dormir"]); }
+    if (ok(cfg.d)) { DOMINGO.length = 0; DOMINGO.push(...ord(cfg.d)); if (DOMINGO[0][0] !== "00:00") DOMINGO.unshift(["00:00","😴 Dormir"]); }
+    if (cfg.c && typeof cfg.c === "object") { for (const k of Object.keys(CLASES)) delete CLASES[k]; for (const [k,v] of Object.entries(cfg.c)) if (/^[1-6]$/.test(k) && v) CLASES[k] = String(v).slice(0,200); }
+    if (Array.isArray(cfg.v)) SIN_CLASES = cfg.v.filter(x => Array.isArray(x) && /^\d{4}-\d{2}-\d{2}$/.test(x[0]) && /^\d{4}-\d{2}-\d{2}$/.test(x[1]));
+    if (cfg.r && /^\d{4}-\d{2}-\d{2}$/.test(cfg.r.i) && cfg.r.d > 0) RETO = { n: String(cfg.r.n || "Mi reto").slice(0,40), i: cfg.r.i, d: Math.min(+cfg.r.d, 400) };
+  } catch (e) { /* enlace dañado: sigo con el semestre por defecto */ }
+})();
 
 function ahoraEC() {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",weekday:"short"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
@@ -102,14 +124,17 @@ const enRango = (iso, rangos) => rangos.some(([a,b]) => iso >= a && iso <= b);
 const diasEntre = (a,b) => Math.round((Date.parse(b+"T12:00:00Z") - Date.parse(a+"T12:00:00Z"))/864e5);
 
 function plan(t) {
-  if (t.dow === 6) return SABADO;
+  if (t.dow === 6) return SABADO.map(r => r[1].includes("{clases}") ? [r[0], CLASES[6] && !enRango(t.iso, SIN_CLASES) ? r[1].replace("{clases}", CLASES[6]) : "🌳 Libre", r[2]] : r);
   if (t.dow === 0) return DOMINGO;
   let p = SEMANA.map(r => r.slice());
-  if (t.iso >= "2026-12-14") p = p.map(r => DESDE_14_DIC[r[0]] ? [r[0], ...DESDE_14_DIC[r[0]]] : r);
+  if (EXTRA_14 && t.iso >= "2026-12-14") p = p.map(r => DESDE_14_DIC[r[0]] ? [r[0], ...DESDE_14_DIC[r[0]]] : r);
   const vac = enRango(t.iso, SIN_CLASES);
   p = p.map(r => {
-    if (r[0] === "18:00") return vac ? ["18:00","🎄 Vacaciones: sin clases. Tiempo con la familia"] : ["18:00","🎓 Clases: " + (CLASES[t.dow] || "revisa Moodle")];
-    if (r[0] === "17:20" && vac) return ["17:20","🌳 Libre"];
+    if (r[1].includes("{clases}")) {
+      if (vac) return [r[0], "🎄 Vacaciones: sin clases. Tiempo con la familia"];
+      return CLASES[t.dow] ? [r[0], r[1].replace("{clases}", CLASES[t.dow]), r[2]] : [r[0], "📚 Sin clases hoy: repaso o tarea (30 min)", "10 min de repaso"];
+    }
+    if (vac && /Modo despegue/.test(r[1])) return [r[0], "🌳 Libre"];
     return r;
   });
   return p;
@@ -128,8 +153,9 @@ function pintar() {
   document.getElementById("minimo").innerHTML = cur[2] ? `🆘 <b>Día malo:</b> ${cur[2]}. Cero nunca.` : "";
   document.getElementById("sigue").innerHTML = nxt ? `<span class="muted">Sigue a las ${nxt[0].replace(/^0/,"")}:</span> ${nxt[1]}` : `<span class="muted">Mañana:</span> 🌅 Arranque`;
 
-  const d = diasEntre("2026-12-04", t.iso) + 1, tot = 66;
-  document.getElementById("d66").textContent = d < 1 ? `Empieza en ${1-d} días` : d > tot ? "¡66 de 66! 🏁" : `Día ${d} de ${tot}`;
+  const d = diasEntre(RETO.i, t.iso) + 1, tot = RETO.d;
+  document.getElementById("retoN").textContent = `${RETO.n} (desde el ${+RETO.i.slice(8)} ${MESES[+RETO.i.slice(5,7)-1]})`;
+  document.getElementById("d66").textContent = d < 1 ? `Empieza en ${1-d} días` : d > tot ? `¡${tot} de ${tot}! 🏁` : `Día ${d} de ${tot}`;
   document.getElementById("b66").style.width = Math.max(0, Math.min(100, d/tot*100)) + "%";
   const dd = diasEntre("2026-10-26", t.iso), dt = diasEntre("2026-10-26", "2036-10-26");
   document.getElementById("dDec").textContent = `${(dd/dt*100).toFixed(1).replace(".",",")} % · faltan ${(dt-dd).toLocaleString("es")} días`;
