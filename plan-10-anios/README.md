@@ -27,14 +27,21 @@ Mente · Cuerpo · Voz · Proyectos · Personas. Un 1 % cada día durante diez a
 12. [Inglés, cursos y becas](https://app.notion.com/p/4303e30999038164a2d5e99bded7b120)
 13. [Oportunidades en Ecuador](https://app.notion.com/p/4303e30999038195badec3c7db99da13)
 
-## Las 4 fases
+## Las 5 etapas (las oficiales, de 🌟 Mi norte)
 
-| Fase | Años | Foco |
+| Etapa | Años | Qué logro |
 |---|---|---|
-| Cimientos | 2026–2028 | Cero arrastres, inglés B1→B2, rutina física, primeros ingresos |
-| Despegue | 2029–2030 | Título, portafolio, primer empleo o negocio, postular a maestría |
-| Maestría | 2031–2033 | Maestría (Fulbright u otra beca), segunda especialidad |
-| Impacto | 2034–2036 | Liderar proyectos, enseñar, invertir |
+| 1 · Arranque | nov–dic 2026 | Parcial 1 con 9,5+ · primeros clientes · reinicio de mis 66 días |
+| 2 · Base | 2027 | Semestres con 9+ · SQL · inglés B1 · 3 proyectos publicados · \$200 propios |
+| 3 · Especialización | 2028–2029 | Machine Learning · inglés B2 · primer pago por analizar datos · prácticas |
+| 4 · Título y remoto | 2030–2032 | Ingeniero · trabajo remoto en datos · maestría con beca |
+| 5 · Libertad | 2033–2036 | IA aplicada · ingresos que no dependen de mis horas · libre el 26 oct 2036 |
+
+Las 4 fases de las guías de Notion (Cimientos, Despegue, Maestría, Impacto) son el resumen de estas 5.
+
+## Mi marcador: 🌟 Mis 6
+
+Fe · Bloque profundo · Inglés · Correr o entreno · Acción de ingreso · Cama 22:30. Día ganado: 4 de 6 (67/100). Nunca dos días seguidos bajo 3. El oficial es ✅ Mis Hábitos en Notion; la app muestra los mismos 6.
 
 ## Reglas que no se negocian
 
