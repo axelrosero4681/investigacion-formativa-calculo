@@ -1,0 +1,618 @@
+<title>Bitácora 2036</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: cuaderno cuadriculado; barra de pestañas fija arriba; cada pestaña es una vista: Hoy, Convocatorias, Dinero, Plan */
+:root {
+  --bg: #f3f5f8; --paper: #ffffff; --grid: #e3e8ef; --ink: #17202e; --muted: #5b6678;
+  --line: #d3dae4; --accent: #2f55d4; --accent-soft: #e4eaff;
+  --mente: #6a4fd8; --cuerpo: #11875f; --voz: #c4571b; --proy: #2f55d4; --amor: #c23a6b;
+  --warn: #a37800; --warn-soft: #fbf0cc;
+  --h0: #e8ecf2; --h1: #c9d6fb; --h2: #93acf5; --h3: #5a7fe8; --h4: #2f55d4;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1420; --paper: #161d2c; --grid: #1c2536; --ink: #e6ebf3; --muted: #95a1b5;
+  --line: #2a3448; --accent: #7d9bff; --accent-soft: #1f2a48;
+  --mente: #a08cff; --cuerpo: #3fc897; --voz: #f29055; --proy: #7d9bff; --amor: #f0709d;
+  --warn: #f0c64a; --warn-soft: #3a3214;
+  --h0: #1e2738; --h1: #26375f; --h2: #34509a; --h3: #4f72d8; --h4: #7d9bff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1420; --paper: #161d2c; --grid: #1c2536; --ink: #e6ebf3; --muted: #95a1b5;
+  --line: #2a3448; --accent: #7d9bff; --accent-soft: #1f2a48;
+  --mente: #a08cff; --cuerpo: #3fc897; --voz: #f29055; --proy: #7d9bff; --amor: #f0709d;
+  --warn: #f0c64a; --warn-soft: #3a3214;
+  --h0: #1e2738; --h1: #26375f; --h2: #34509a; --h3: #4f72d8; --h4: #7d9bff; color-scheme: dark }
+
+* { box-sizing: border-box }
+body {
+  background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper) }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px }
+h1 { font: 700 clamp(2rem, 6vw, 3rem)/1 var(--display); margin: 0; letter-spacing: -.02em; text-wrap: balance }
+h1 small { display: block; font: 500 .95rem/1.4 var(--body); color: var(--muted); letter-spacing: 0; margin-top: 8px }
+h2 { font: 700 1.15rem/1.2 var(--display); margin: 0; text-wrap: balance }
+h3 { font: 700 1rem/1.3 var(--display); margin: 0 }
+a { color: var(--accent) }
+.eyebrow { font: 600 .72rem/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted) }
+.status { font: .85rem var(--body); color: var(--muted); max-width: 40ch; margin: 0 }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; min-width: 0 }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 20px; align-items: start }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr } }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums }
+.note { font-size: .82rem; color: var(--muted); margin: 0 }
+
+/* pestañas */
+nav.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 4px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
+nav.tabs a { text-decoration: none; color: var(--muted); font: 600 .9rem var(--body); text-align: center; padding: 8px 4px; border-radius: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+nav.tabs a[aria-current="page"] { background: var(--accent-soft); color: var(--accent) }
+nav.tabs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+
+/* hoy */
+.dayhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap }
+.daynav { display: flex; gap: 6px; align-items: center }
+button { font: inherit; color: inherit; cursor: pointer }
+.iconbtn { border: 1px solid var(--line); background: var(--paper); border-radius: 6px; width: 34px; height: 34px; font-family: var(--mono) }
+.iconbtn:disabled { opacity: .35; cursor: default }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.habits { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.habit { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; width: 100%;
+  text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; transition: background .15s }
+.habit .box { width: 22px; height: 22px; border-radius: 5px; border: 2px solid var(--c); display: grid; place-items: center; color: var(--paper); font-weight: 700; font-size: 14px }
+.habit[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 10%, transparent); border-color: color-mix(in srgb, var(--c) 45%, var(--line)) }
+.habit[aria-pressed="true"] .box { background: var(--c) }
+.habit .t { font-weight: 600 } .habit .t span { display: block; font-weight: 400; font-size: .82rem; color: var(--muted) }
+.habit .tag { font: 600 .66rem var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--c) }
+.score { display: flex; align-items: baseline; gap: 10px }
+.score b { font: 700 2.4rem/1 var(--display) }
+.score .num { color: var(--muted) }
+.pill { font: 600 .72rem var(--mono); padding: 3px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap }
+.s-g { background: color-mix(in srgb, var(--cuerpo) 18%, transparent); color: var(--cuerpo) }
+.s-y { background: var(--warn-soft); color: var(--warn) }
+.s-r { background: color-mix(in srgb, var(--amor) 18%, transparent); color: var(--amor) }
+.s-n { background: var(--h0); color: var(--muted) }
+label.lbl { font-size: .85rem; color: var(--muted) }
+textarea, input, select { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px }
+textarea { min-height: 64px; resize: vertical }
+
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px }
+@media (max-width: 520px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.stat { border-left: 2px solid var(--line); padding: 2px 0 2px 10px; min-width: 0 }
+.stat b { display: block; font: 600 1.5rem/1.2 var(--mono); font-variant-numeric: tabular-nums }
+.stat span { font-size: .8rem; color: var(--muted) }
+
+.heatwrap { overflow-x: auto }
+.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 3px; width: max-content }
+.heat i { width: 13px; height: 13px; border-radius: 2px; background: var(--h0) }
+.heat i.future { background: transparent; border: 1px dashed var(--line) }
+.heat i.sel { outline: 2px solid var(--ink); outline-offset: 1px }
+.legend { display: flex; gap: 4px; align-items: center; font-size: .75rem; color: var(--muted); flex-wrap: wrap }
+.legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block }
+
+svg text { fill: var(--muted); font: 11px var(--mono) }
+.pillars { display: grid; gap: 8px }
+.pbar { display: grid; grid-template-columns: 96px 1fr 44px; gap: 10px; align-items: center; font-size: .88rem }
+.pbar .track { height: 8px; background: var(--h0); border-radius: 99px; overflow: hidden }
+.pbar .fill { height: 100%; background: var(--c); border-radius: 99px }
+
+.dtrack { position: relative; height: 12px; background: var(--h0); border-radius: 99px; overflow: hidden }
+.dtrack .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent) }
+.phases { display: grid; grid-template-columns: 3fr 2fr 3fr 3fr; gap: 6px }
+@media (max-width: 520px) { .phases { grid-template-columns: 1fr 1fr } }
+.phase { border-top: 3px solid var(--line); padding-top: 6px; font-size: .82rem; color: var(--muted) }
+.phase b { display: block; color: var(--ink); font-family: var(--display) }
+.phase.now { border-color: var(--accent) } .phase.now b { color: var(--accent) }
+
+/* convocatorias */
+.ops { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.op { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper) }
+.op .when { text-align: center; border-right: 1px solid var(--line); padding-right: 12px; display: grid; align-content: center; gap: 2px }
+.op .when b { font: 700 1.6rem/1 var(--mono) }
+.op .when span { font: 600 .66rem var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted) }
+.op .body { display: grid; gap: 6px; min-width: 0 }
+.op .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between }
+.op p { margin: 0; font-size: .9rem; color: var(--muted) }
+.op.urgent { border-color: var(--warn) }
+.filters { display: flex; gap: 6px; flex-wrap: wrap }
+.chip { border: 1px solid var(--line); background: var(--paper); border-radius: 99px; padding: 4px 12px; font-size: .85rem }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent) }
+
+/* dinero */
+.form { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end }
+.form .f { display: grid; gap: 4px; min-width: 0 }
+.form .w2 { grid-column: span 2 } .form .w3 { grid-column: span 3 }
+@media (max-width: 640px) { .form { grid-template-columns: repeat(2, minmax(0, 1fr)) } .form .w2, .form .w3 { grid-column: span 2 } }
+.btn { border: 0; background: var(--accent); color: var(--paper); border-radius: 8px; padding: 9px 14px; font-weight: 600 }
+.btn:disabled { opacity: .5; cursor: default }
+.tablewrap { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: .9rem }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap }
+th { font: 600 .72rem var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted) }
+td.r, th.r { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 1.1rem; padding: 0 4px }
+.split { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px }
+@media (max-width: 520px) { .split { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+
+/* plan */
+.guides { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px }
+.guide { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 12px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; color: var(--ink); background: var(--paper) }
+.guide:hover { border-color: var(--accent) }
+.guide .n { font: 600 .8rem var(--mono); color: var(--accent); padding-top: 2px }
+.guide b { display: block; font-weight: 600; line-height: 1.3 }
+.guide span { font-size: .82rem; color: var(--muted) }
+.rules { margin: 0; padding-left: 1.2em; display: grid; gap: 4px }
+.view[hidden] { display: none !important }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Bitácora 2036<small>Mente · Cuerpo · Voz · Proyectos. Un 1 % cada día durante diez años.</small></h1>
+    <p class="status" id="status" role="status">Conectando con tu registro…</p>
+  </header>
+
+  <nav class="tabs" aria-label="Secciones">
+    <a href="#hoy" data-v="hoy">Hoy</a>
+    <a href="#convocatorias" data-v="convocatorias">Convocatorias</a>
+    <a href="#dinero" data-v="dinero">Dinero</a>
+    <a href="#plan" data-v="plan">Plan</a>
+  </nav>
+
+  <!-- HOY -->
+  <div id="v-hoy" class="view" style="display:grid;gap:20px">
+    <section class="panel" aria-labelledby="dec-h">
+      <div class="dayhead"><h2 id="dec-h">La década</h2><span class="num" id="decTxt"></span></div>
+      <div class="dtrack"><div class="fill" id="decFill"></div></div>
+      <div class="phases" id="phases"></div>
+    </section>
+
+    <div class="cols">
+      <section class="panel" aria-labelledby="day-h">
+        <div class="dayhead">
+          <div><div class="eyebrow" id="dayEyebrow">Hoy</div><h2 id="day-h">—</h2></div>
+          <div class="daynav">
+            <button class="iconbtn" id="prev" aria-label="Día anterior">‹</button>
+            <button class="iconbtn" id="next" aria-label="Día siguiente">›</button>
+          </div>
+        </div>
+        <ul class="habits" id="habits"></ul>
+        <div class="dayhead">
+          <div class="score"><b id="dayScore">0</b><span class="num">/ 7 puntos</span></div>
+          <span class="pill" id="daySem"></span>
+        </div>
+        <div>
+          <label class="lbl" for="nota">Lo mejor de hoy · lo que aprendí</label>
+          <textarea id="nota" placeholder="Ej.: entendí por qué Simpson es exacto para cúbicas"></textarea>
+        </div>
+        <div id="nextOp"></div>
+      </section>
+
+      <div style="display:grid;gap:20px;min-width:0">
+        <section class="panel" aria-labelledby="st-h">
+          <h2 id="st-h">Cómo van tus pasos</h2>
+          <div class="stats">
+            <div class="stat"><b id="sRacha">0</b><span>días seguidos ≥ 4 pts</span></div>
+            <div class="stat"><b id="sSem">0,0</b><span>promedio últimos 7 días</span></div>
+            <div class="stat"><b id="sMes">0,0</b><span>promedio últimos 30 días</span></div>
+            <div class="stat"><b id="sTotal">0</b><span>puntos acumulados</span></div>
+          </div>
+          <div class="heatwrap"><div class="heat" id="heat" aria-label="Últimas 26 semanas"></div></div>
+          <div class="legend">Menos <i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> Más · toca un día para editarlo</div>
+        </section>
+        <section class="panel" aria-labelledby="cv-h">
+          <div>
+            <h2 id="cv-h">∫ de tus días</h2>
+            <p class="note" style="margin-top:4px">Puntos acumulados en los últimos 90 días frente a la meta de 5 puntos diarios. El área bajo tu curva es tu progreso real.</p>
+          </div>
+          <svg id="curve" viewBox="0 0 560 200" role="img" aria-label="Curva de puntos acumulados" style="width:100%;height:auto"></svg>
+        </section>
+        <section class="panel" aria-labelledby="pl-h">
+          <h2 id="pl-h">Pilares · últimos 30 días</h2>
+          <div class="pillars" id="pillars"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONVOCATORIAS -->
+  <div id="v-convocatorias" class="view" hidden style="display:grid;gap:20px">
+    <section class="panel">
+      <div class="dayhead">
+        <div><h2>Convocatorias en Ecuador</h2><p class="note" style="margin-top:4px">Becas, cursos gratis, competencias y créditos. Revisado el 8 dic 2026: confirma siempre en la página oficial.</p></div>
+        <a class="chip" href="https://app.notion.com/p/4303e30999038195badec3c7db99da13" target="_blank" rel="noopener">Editar en Notion ↗</a>
+      </div>
+      <div class="filters" id="opFilters" role="group" aria-label="Filtrar">
+        <button class="chip" data-f="todas" aria-pressed="true">Todas</button>
+        <button class="chip" data-f="ahora" aria-pressed="false">Para mí ahora</button>
+        <button class="chip" data-f="luego" aria-pressed="false">Más adelante</button>
+      </div>
+      <ul class="ops" id="ops"></ul>
+    </section>
+    <section class="panel">
+      <h2>Cada domingo, 10 minutos</h2>
+      <ol class="rules">
+        <li>Reviso <span class="num">unach.edu.ec</span>, <span class="num">siau.senescyt.gob.ec/convocatorias</span>, <span class="num">educacion.gob.ec</span>, <span class="num">banecuador.fin.ec</span> y Encuentra Empleo.</li>
+        <li>Lo nuevo lo agrego a mi base de datos en Notion.</li>
+        <li>Tengo lista mi carpeta "Postulaciones" en Drive: cédula, matrícula, récord, CV en español e inglés, carta base y certificados.</li>
+        <li>Los trámites de becas públicas son gratis. Si alguien cobra por "asegurar un cupo", es estafa.</li>
+      </ol>
+    </section>
+  </div>
+
+  <!-- DINERO -->
+  <div id="v-dinero" class="view" hidden style="display:grid;gap:20px">
+    <section class="panel" aria-labelledby="mo-h">
+      <div class="dayhead">
+        <h2 id="mo-h">Este mes</h2>
+        <select id="mes" aria-label="Mes" style="width:auto"></select>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="mIng">$0</b><span>ingresos</span></div>
+        <div class="stat"><b id="mGan">$0</b><span>ganancia</span></div>
+        <div class="stat"><b id="mHoras">0</b><span>horas trabajadas</span></div>
+        <div class="stat"><b id="mHora">$0</b><span>por hora</span></div>
+      </div>
+      <div>
+        <div class="eyebrow" style="margin-bottom:8px">Reparto de la ganancia</div>
+        <div class="split" id="reparto"></div>
+      </div>
+      <div class="tablewrap"><table id="porVia"></table></div>
+    </section>
+
+    <section class="panel" aria-labelledby="add-h">
+      <h2 id="add-h">Registrar un ingreso</h2>
+      <form class="form" id="fIng">
+        <div class="f"><label class="lbl" for="iFecha">Fecha</label><input id="iFecha" type="date" required></div>
+        <div class="f"><label class="lbl" for="iVia">Vía</label>
+          <select id="iVia">
+            <option>Tutorías</option><option>Servicios digitales</option><option>Excel o Python</option>
+            <option>Reventa</option><option>Productos propios</option><option>Freelance</option>
+            <option>Producto digital</option><option>Contenido</option><option>Otro</option>
+          </select></div>
+        <div class="f w2"><label class="lbl" for="iDet">Cliente o producto</label><input id="iDet" type="text" placeholder="Ej.: clase de cálculo a Mateo" maxlength="80"></div>
+        <div class="f"><label class="lbl" for="iIng">Ingreso $</label><input id="iIng" type="number" min="0" step="0.01" inputmode="decimal" required></div>
+        <div class="f"><label class="lbl" for="iCos">Costo $</label><input id="iCos" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>
+        <div class="f"><label class="lbl" for="iHor">Horas</label><input id="iHor" type="number" min="0" step="0.25" inputmode="decimal" value="1"></div>
+        <div class="f w3"><p class="note">Ganancia = ingreso − costo. Meta del margen en reventa: 40 % o más.</p></div>
+        <div class="f w2"><button class="btn" id="iBtn" type="submit">Guardar ingreso</button></div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="ls-h">
+      <h2 id="ls-h">Movimientos del mes</h2>
+      <div class="tablewrap"><table id="lista"></table></div>
+    </section>
+  </div>
+
+  <!-- PLAN -->
+  <div id="v-plan" class="view" hidden style="display:grid;gap:20px">
+    <section class="panel">
+      <div><h2>Mis 13 guías</h2><p class="note" style="margin-top:4px">Están en mi Notion, dentro de "AXEL — Sistema de Vida 2026". Donde ya tengo una página propia sobre el mismo tema, manda mi página.</p></div>
+      <div class="guides" id="guides"></div>
+    </section>
+    <section class="panel">
+      <h2>Las reglas que no se negocian</h2>
+      <ol class="rules">
+        <li>Nunca dos días seguidos sin hacer el mínimo.</li>
+        <li>Cero arrastres: repaso de 20 min el mismo día de cada clase. Reprobar cuesta parte de la gratuidad.</li>
+        <li>Dinero: máximo 10–12 h por semana en semestre. Si bajan las notas, se recorta esto primero.</li>
+        <li>Duermo 7 h o más, también en exámenes.</li>
+        <li>Si no lo puedo explicar en voz alta, no lo entrego.</li>
+      </ol>
+    </section>
+  </div>
+
+  <p class="note">Tus hábitos e ingresos son privados: solo tú los ves.</p>
+</div>
+
+<script>
+/* ---------- datos fijos ---------- */
+const HABITS = [
+  { k: "estudio", t: "Estudio profundo", d: "≥ 25 min sin celular", tag: "Mente", c: "--mente", p: 0 },
+  { k: "lectura", t: "Lectura", d: "≥ 10 páginas", tag: "Mente", c: "--mente", p: 0 },
+  { k: "entreno", t: "Entreno o movimiento", d: "Rutina o ≥ 20 min", tag: "Cuerpo", c: "--cuerpo", p: 1 },
+  { k: "sueno", t: "Dormí 7 h o más", d: "Misma hora ±30 min", tag: "Cuerpo", c: "--cuerpo", p: 1 },
+  { k: "voz", t: "Hablé en voz alta", d: "Explicar una idea o practicar inglés", tag: "Voz", c: "--voz", p: 2 },
+  { k: "proyecto", t: "Avance en un proyecto", d: "Un commit o un paso visible", tag: "Proyecto", c: "--proy", p: 3 },
+  { k: "ayuda", t: "Ayudé o agradecí", d: "A alguien, de verdad", tag: "Personas", c: "--amor", p: 4 },
+];
+const PILLARS = [["Mente", "--mente", 2], ["Cuerpo", "--cuerpo", 2], ["Voz", "--voz", 1], ["Proyectos", "--proy", 1], ["Personas", "--amor", 1]];
+const PHASES = [["Cimientos", "2026–2028", 2026, 2029], ["Despegue", "2029–2030", 2029, 2031], ["Maestría", "2031–2033", 2031, 2034], ["Impacto", "2034–2036", 2034, 2037]];
+const START = new Date(2026, 10, 1), END = new Date(2036, 11, 31);
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const MESES_L = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+// cierra: fecha confirmada · mes: mes aproximado según el patrón de 2026
+const OPS = [
+  { t: "Hult Prize 2027", tipo: "Competencia", ahora: true, cierra: "2027-02-28", d: "Emprendimiento social en equipos de 2 a 4. Propuesta en inglés. En la UNACH la edición 2026 cerró el 15 feb: pregunta al CIEP (coordinacioniep@unach.edu.ec).", url: "https://bogota.gov.co/boletin-oferta-internacional/hult-prize-2027-usd-1-millon-para-emprendedores-universitarios" },
+  { t: "Fulbright Ecuador · maestría", tipo: "Beca", ahora: false, mes: "2027-01", d: "Abre en enero 2027 para estudiar desde agosto 2028. Hay que estar graduado. Meta para el año en que me gradúe.", url: "https://fulbright.org.ec/beca-fulbright-maestrias-doctorados/" },
+  { t: "Becas de inglés del Gobierno", tipo: "Inglés", ahora: true, mes: "2027-02", d: "En 2026 abrió el 25 feb y cerró a fines de marzo. Revisar siau.senescyt.gob.ec desde febrero.", url: "https://siau.senescyt.gob.ec/wp-content/uploads/2026/02/bases-del-programa.pdf" },
+  { t: "SECAP · cursos técnicos gratis", tipo: "Curso gratis", ahora: true, mes: "2027-05", d: "Programación web, comercio electrónico, mantenimiento de computadoras. En 2026 abrió fases desde mayo. Portal Encuentra Empleo.", url: "https://www.teleamazonas.com/actualidad/noticias/sociedad/cursos-gratuitos-ecuador-inscripciones-2026-ecuador/" },
+  { t: "Becas Jóvenes del Nuevo Ecuador", tipo: "Beca", ahora: true, mes: "2027-06", d: "Pago único para estudiantes de 18 a 29 años. En 2026 abrió del 4 al 28 de junio.", url: "https://www.eluniverso.com/noticias/ecuador/como-aplicar-a-las-becas-jovenes-del-nuevo-ecuador-2026-nota/" },
+  { t: "NASA Space Apps 2027", tipo: "Competencia", ahora: false, mes: "2027-09", d: "Hackatón mundial gratis. En 2026 la inscripción abrió en septiembre y el evento fue el 14-15 nov.", url: "https://www.spaceappschallenge.org" },
+  { t: "Fundación Carlos Slim · Capacítate", tipo: "Curso gratis", ahora: true, siempre: true, d: "Más de 125 cursos gratis con certificado verificable por QR, sin fecha límite.", url: "https://capacitateparaelempleo.org" },
+  { t: "BanEcuador · Crédito Joven Productivo", tipo: "Crédito", ahora: false, siempre: true, d: "De $500 a $10.000 con hasta 6 meses de gracia. Pide 22 a 29 años, título, plan de negocio y RUC. Para después de graduarme.", url: "https://www.banecuador.fin.ec/2026/08/20/gobierno-de-daniel-noboa-impulsa-a-jovenes-emprendedores-con-mas-de-usd-76-millones-en-financiamiento-desde-banecuador/" },
+];
+
+const NOTION = "https://app.notion.com/p/";
+const GUIDES = [
+  ["01", "Visión a 10 años y las 4 fases", "Metas medibles por fase", "4303e30999038121a7d2c12fa42c1a68"],
+  ["02", "Mente: aprender más rápido", "6 técnicas, ruta, 12 libros", "4303e3099903812b9f2ee50137072f4b"],
+  ["03", "Cuerpo y físico", "Rutina en casa y pruebas", "4303e3099903814094dff145c9b53738"],
+  ["04", "Saber hablar", "Grabación de los domingos", "4303e309990381b3a430c6e8ce2fca62"],
+  ["05", "Seguimiento", "Marcador y rituales", "4303e3099903815784b5cea95937dbd3"],
+  ["06", "Proyectos y portafolio", "Un proyecto por año", "4303e30999038180a1b4daa77043b1af"],
+  ["07", "Principios", "Para cuando flaquee", "4303e3099903816ea0c1cf1ae6ef1859"],
+  ["08", "Dinero: 8 vías", "Sprint de 30 días y mensajes", "4303e309990381809d4ff36c1398f6ba"],
+  ["09", "Universidad sin arrastres", "Semáforo y plan de rescate", "4303e309990381b18364f5185a2378d6"],
+  ["10", "Horario semanal maestro", "Plantilla y reglas", "4303e30999038158a75cc549121bedb4"],
+  ["11", "Claude al máximo", "12 prompts y kit gratuito", "4303e3099903814f9e70e3d240d90b98"],
+  ["12", "Inglés, cursos y becas", "Método de 30 min y ruta a la maestría", "4303e30999038164a2d5e99bded7b120"],
+  ["13", "Oportunidades en Ecuador", "Calendario y base de datos", "4303e30999038195badec3c7db99da13"],
+];
+
+/* ---------- utilidades ---------- */
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const parse = s => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d || 1); };
+const fmt1 = n => n.toFixed(1).replace(".", ",");
+const money = n => "$" + (Math.round(n * 100) / 100).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function setStatus(s) { $("status").textContent = s; }
+
+/* ---------- pestañas ---------- */
+const VIEWS = ["hoy", "convocatorias", "dinero", "plan"];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "hoy";
+  VIEWS.forEach(x => { $("v-" + x).hidden = x !== v; });
+  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.v === v ? "page" : "false"));
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- HOY ---------- */
+const days = new Map();
+let sel = today(), ref = null, saveTimer = null;
+const score = e => e ? HABITS.reduce((s, h) => s + (e.h && e.h[h.k] ? 1 : 0), 0) : 0;
+
+function renderDecade() {
+  const t = today(), total = END - START, done = Math.min(Math.max(t - START, 0), total);
+  const pct = done / total * 100;
+  $("decFill").style.width = pct.toFixed(2) + "%";
+  const left = Math.ceil((END - t) / 864e5);
+  $("decTxt").textContent = `${pct.toFixed(1).replace(".", ",")} % · faltan ${left.toLocaleString("es")} días`;
+  const y = t.getFullYear();
+  $("phases").innerHTML = PHASES.map(([n, r, a, b]) => `<div class="phase${y >= a && y < b ? " now" : ""}"><b>${n}</b>${r}</div>`).join("");
+}
+
+function renderDay() {
+  const k = key(sel), e = days.get(k) || { h: {}, nota: "" }, isToday = k === key(today());
+  $("dayEyebrow").textContent = isToday ? "Hoy" : "Editando";
+  $("day-h").textContent = `${DIAS[sel.getDay()]} ${sel.getDate()} de ${MESES[sel.getMonth()]}`;
+  $("next").disabled = isToday;
+  $("habits").innerHTML = HABITS.map(h => `
+    <li><button class="habit" data-k="${h.k}" aria-pressed="${!!e.h[h.k]}" style="--c:var(${h.c})">
+      <span class="box" aria-hidden="true">${e.h[h.k] ? "✓" : ""}</span>
+      <span class="t">${h.t}<span>${h.d}</span></span>
+      <span class="tag">${h.tag}</span>
+    </button></li>`).join("");
+  const s = score(e), sem = $("daySem");
+  $("dayScore").textContent = s;
+  sem.className = "pill " + (s >= 5 ? "s-g" : s >= 3 ? "s-y" : "s-r");
+  sem.textContent = s >= 5 ? "Día verde" : s >= 3 ? "Día amarillo" : "Día rojo";
+  if (document.activeElement !== $("nota")) $("nota").value = e.nota || "";
+}
+
+function avg(n) { let s = 0; const t = today(); for (let i = 0; i < n; i++) s += score(days.get(key(addDays(t, -i)))); return s / n; }
+
+function renderStats() {
+  const t = today();
+  let racha = 0, i = score(days.get(key(t))) >= 4 ? 0 : 1;
+  while (score(days.get(key(addDays(t, -i)))) >= 4) { racha++; i++; }
+  $("sRacha").textContent = racha;
+  $("sSem").textContent = fmt1(avg(7));
+  $("sMes").textContent = fmt1(avg(30));
+  let tot = 0; days.forEach(e => tot += score(e));
+  $("sTotal").textContent = tot.toLocaleString("es");
+
+  const lastMon = addDays(t, -((t.getDay() + 6) % 7)), first = addDays(lastMon, -25 * 7), cells = [];
+  for (let d = first; d <= addDays(lastMon, 6); d = addDays(d, 1)) {
+    const k = key(d);
+    if (d > t) { cells.push(`<i class="future"></i>`); continue; }
+    const s = score(days.get(k)), lvl = s === 0 ? 0 : s <= 2 ? 1 : s <= 4 ? 2 : s <= 5 ? 3 : 4;
+    cells.push(`<i role="button" tabindex="-1" data-d="${k}" title="${k}: ${s}/7" class="${k === key(sel) ? "sel" : ""}" style="background:var(--h${lvl})"></i>`);
+  }
+  $("heat").innerHTML = cells.join("");
+
+  const cnt = [0, 0, 0, 0, 0];
+  for (let j = 0; j < 30; j++) { const e = days.get(key(addDays(t, -j))); if (e) HABITS.forEach(h => { if (e.h && e.h[h.k]) cnt[h.p]++; }); }
+  $("pillars").innerHTML = PILLARS.map(([n, c, m], idx) => {
+    const p = Math.round(cnt[idx] / (30 * m) * 100);
+    return `<div class="pbar" style="--c:var(${c})"><span>${n}</span><div class="track"><div class="fill" style="width:${p}%"></div></div><span class="num">${p} %</span></div>`;
+  }).join("");
+  renderCurve();
+}
+
+function renderCurve() {
+  const N = 90, W = 560, H = 200, L = 40, R = 12, T = 12, B = 26, t = today();
+  let acc = 0; const pts = [];
+  for (let i = N - 1; i >= 0; i--) { acc += score(days.get(key(addDays(t, -i)))); pts.push(acc); }
+  const goal = 5 * N, maxY = Math.max(goal, acc);
+  const x = i => L + i / (N - 1) * (W - L - R), y = v => T + (1 - v / maxY) * (H - T - B);
+  let svg = [0, maxY / 2, maxY].map(v => Math.round(v)).map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
+  svg += `<line x1="${x(0)}" y1="${y(5)}" x2="${x(N - 1)}" y2="${y(goal)}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+  svg += `<text x="${x(N - 1)}" y="${y(goal) - 6}" text-anchor="end">meta 5/día</text>`;
+  const line = pts.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  svg += `<polygon points="${x(0)},${y(0)} ${line} ${x(N - 1)},${y(0)}" fill="var(--accent-soft)"/>`;
+  svg += `<polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  svg += `<circle cx="${x(N - 1)}" cy="${y(acc)}" r="4.5" fill="var(--accent)"/>`;
+  svg += `<text x="${x(0)}" y="${H - 6}">hace 90 días</text><text x="${x(N - 1)}" y="${H - 6}" text-anchor="end">hoy · ${acc} pts</text>`;
+  $("curve").innerHTML = svg;
+}
+
+function renderHoy() { renderDay(); renderStats(); }
+
+function queueSave(k) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    if (!ref) return;
+    const e = days.get(k);
+    try { await ref.doc(k).set({ fecha: k, h: { ...e.h }, nota: e.nota || "", puntos: score(e) }); setStatus("Guardado."); }
+    catch (err) { setStatus("No se pudo guardar: " + (err && err.message || "error") + ". Tus cambios siguen en pantalla; vuelve a intentarlo."); }
+  }, 600);
+}
+function edit(fn) {
+  const k = key(sel), cur = days.get(k) || { h: {}, nota: "" };
+  const e = { h: { ...cur.h }, nota: cur.nota };
+  fn(e); days.set(k, e); queueSave(k);
+}
+$("habits").addEventListener("click", ev => {
+  const b = ev.target.closest(".habit"); if (!b) return;
+  edit(e => { e.h[b.dataset.k] = !e.h[b.dataset.k]; });
+  renderHoy();
+  document.querySelector(`.habit[data-k="${b.dataset.k}"]`).focus();
+});
+$("nota").addEventListener("input", ev => edit(e => { e.nota = ev.target.value; }));
+$("prev").onclick = () => { sel = addDays(sel, -1); renderHoy(); };
+$("next").onclick = () => { if (key(sel) !== key(today())) { sel = addDays(sel, 1); renderHoy(); } };
+$("heat").addEventListener("click", ev => { const d = ev.target.dataset && ev.target.dataset.d; if (!d) return; sel = parse(d); renderHoy(); });
+
+/* ---------- CONVOCATORIAS ---------- */
+let opFilter = "todas";
+function opInfo(o) {
+  const t = today();
+  if (o.siempre) return { sort: 99999, big: "∞", small: "abierto", pill: ["s-g", "Siempre abierto"] };
+  if (o.cierra) {
+    const n = Math.round((parse(o.cierra) - t) / 864e5);
+    if (n < 0) return { sort: 100000, big: "—", small: "cerrada", pill: ["s-n", "Cerrada"] };
+    return { sort: n, big: String(n), small: n === 1 ? "día" : "días", pill: n <= 30 ? ["s-r", `Cierra el ${parse(o.cierra).getDate()} ${MESES[parse(o.cierra).getMonth()]}`] : ["s-y", `Cierra el ${parse(o.cierra).getDate()} ${MESES[parse(o.cierra).getMonth()]}`], urgent: n <= 30 };
+  }
+  const m = parse(o.mes), n = Math.round((m - t) / 864e5);
+  return { sort: Math.max(n, 0) + 0.5, big: MESES[m.getMonth()], small: String(m.getFullYear()), pill: ["s-n", `Aprox. ${MESES_L[m.getMonth()]}`] };
+}
+function renderOps() {
+  const list = OPS.filter(o => opFilter === "todas" || (opFilter === "ahora" ? o.ahora : !o.ahora))
+    .map(o => ({ o, i: opInfo(o) })).sort((a, b) => a.i.sort - b.i.sort);
+  $("ops").innerHTML = list.map(({ o, i }) => `
+    <li class="op${i.urgent ? " urgent" : ""}">
+      <div class="when"><b>${esc(i.big)}</b><span>${esc(i.small)}</span></div>
+      <div class="body">
+        <div class="top"><h3>${esc(o.t)}</h3><span class="pill ${i.pill[0]}">${esc(i.pill[1])}</span></div>
+        <p>${esc(o.d)}</p>
+        <p><span class="eyebrow">${esc(o.tipo)}${o.ahora ? " · para mí ahora" : " · más adelante"}</span> · <a href="${o.url}" target="_blank" rel="noopener">Fuente ↗</a></p>
+      </div>
+    </li>`).join("");
+  const nxt = OPS.filter(o => o.ahora && o.cierra).map(o => ({ o, i: opInfo(o) })).filter(x => x.i.sort < 100000).sort((a, b) => a.i.sort - b.i.sort)[0];
+  $("nextOp").innerHTML = nxt ? `<a href="#convocatorias" class="note" style="display:block;text-decoration:none;border-top:1px solid var(--line);padding-top:12px">⏳ <b style="color:var(--ink)">${esc(nxt.o.t)}</b>: faltan <span class="num">${nxt.i.big}</span> ${nxt.i.small}. Ver convocatorias →</a>` : "";
+}
+$("opFilters").addEventListener("click", ev => {
+  const b = ev.target.closest(".chip"); if (!b) return;
+  opFilter = b.dataset.f;
+  document.querySelectorAll("#opFilters .chip").forEach(c => c.setAttribute("aria-pressed", c === b ? "true" : "false"));
+  renderOps();
+});
+
+/* ---------- DINERO ---------- */
+const ingresos = new Map();   // id -> {fecha, via, det, ing, cos, hor}
+let ingRef = null, mesSel = key(today()).slice(0, 7);
+
+function renderMesSelect() {
+  const set = new Set([key(today()).slice(0, 7)]);
+  ingresos.forEach(r => set.add(r.fecha.slice(0, 7)));
+  const opts = [...set].sort().reverse();
+  if (!opts.includes(mesSel)) mesSel = opts[0];
+  $("mes").innerHTML = opts.map(m => { const d = parse(m); return `<option value="${m}"${m === mesSel ? " selected" : ""}>${MESES_L[d.getMonth()]} ${d.getFullYear()}</option>`; }).join("");
+}
+function renderDinero() {
+  renderMesSelect();
+  const rows = [...ingresos.entries()].filter(([, r]) => r.fecha.startsWith(mesSel)).sort((a, b) => b[1].fecha.localeCompare(a[1].fecha));
+  let ing = 0, cos = 0, hor = 0; const porVia = new Map();
+  rows.forEach(([, r]) => {
+    ing += r.ing; cos += r.cos; hor += r.hor;
+    const v = porVia.get(r.via) || { ing: 0, cos: 0, hor: 0 };
+    v.ing += r.ing; v.cos += r.cos; v.hor += r.hor; porVia.set(r.via, v);
+  });
+  const gan = ing - cos;
+  $("mIng").textContent = money(ing);
+  $("mGan").textContent = money(gan);
+  $("mHoras").textContent = fmt1(hor);
+  $("mHora").textContent = hor ? money(gan / hor) : "$0";
+  $("reparto").innerHTML = [["50 %", "Necesidades", .5], ["20 %", "Ahorro", .2], ["20 %", "Reinversión", .2], ["10 %", "Gustos", .1]]
+    .map(([p, n, f]) => `<div class="stat"><b>${money(Math.max(gan, 0) * f)}</b><span>${p} · ${n}</span></div>`).join("");
+  $("porVia").innerHTML = porVia.size
+    ? `<thead><tr><th>Vía</th><th class="r">Ganancia</th><th class="r">Horas</th><th class="r">$ / hora</th></tr></thead><tbody>` +
+      [...porVia.entries()].sort((a, b) => (b[1].ing - b[1].cos) - (a[1].ing - a[1].cos)).map(([v, x]) =>
+        `<tr><td>${esc(v)}</td><td class="r">${money(x.ing - x.cos)}</td><td class="r">${fmt1(x.hor)}</td><td class="r">${x.hor ? money((x.ing - x.cos) / x.hor) : "—"}</td></tr>`).join("") + `</tbody>`
+    : `<tbody><tr><td class="note" style="white-space:normal">Cuando registres ingresos, aquí verás qué vía te deja más dinero por hora.</td></tr></tbody>`;
+  $("lista").innerHTML = rows.length
+    ? `<thead><tr><th>Fecha</th><th>Vía</th><th>Detalle</th><th class="r">Ingreso</th><th class="r">Costo</th><th class="r">Ganancia</th><th class="r">Horas</th><th></th></tr></thead><tbody>` +
+      rows.map(([id, r]) => `<tr><td class="num">${r.fecha.slice(8)}/${r.fecha.slice(5, 7)}</td><td>${esc(r.via)}</td><td>${esc(r.det || "—")}</td><td class="r">${money(r.ing)}</td><td class="r">${money(r.cos)}</td><td class="r">${money(r.ing - r.cos)}</td><td class="r">${fmt1(r.hor)}</td><td><button class="del" data-id="${esc(id)}" aria-label="Borrar este movimiento" title="Borrar">×</button></td></tr>`).join("") + `</tbody>`
+    : `<tbody><tr><td class="note" style="white-space:normal">Todavía no hay movimientos este mes. Registra tu primer ingreso arriba: aunque sea una clase de $5, cuenta.</td></tr></tbody>`;
+}
+$("mes").addEventListener("change", ev => { mesSel = ev.target.value; renderDinero(); });
+$("iFecha").value = key(today());
+$("fIng").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  if (!ingRef) { setStatus("Inicia sesión en claude.ai para guardar tus ingresos."); return; }
+  const r = { fecha: $("iFecha").value, via: $("iVia").value, det: $("iDet").value.trim().slice(0, 80),
+    ing: Math.max(0, parseFloat($("iIng").value) || 0), cos: Math.max(0, parseFloat($("iCos").value) || 0), hor: Math.max(0, parseFloat($("iHor").value) || 0) };
+  if (!r.fecha || !r.ing) { setStatus("Escribe la fecha y el ingreso."); return; }
+  $("iBtn").disabled = true;
+  try {
+    await ingRef.add(r);
+    setStatus("Ingreso guardado.");
+    $("iDet").value = ""; $("iIng").value = ""; $("iCos").value = "0"; $("iHor").value = "1";
+    mesSel = r.fecha.slice(0, 7);
+  } catch (err) { setStatus("No se pudo guardar el ingreso: " + (err && err.message || "error") + ". Inténtalo de nuevo."); }
+  $("iBtn").disabled = false;
+});
+let armed = null;
+$("lista").addEventListener("click", async ev => {
+  const b = ev.target.closest(".del"); if (!b || !ingRef) return;
+  const id = b.dataset.id;
+  if (armed !== id) { armed = id; b.textContent = "¿Borrar?"; b.style.color = "var(--amor)"; setTimeout(() => { if (armed === id) { armed = null; renderDinero(); } }, 4000); return; }
+  armed = null;
+  try { await ingRef.doc(id).delete(); setStatus("Movimiento borrado."); }
+  catch (err) { setStatus("No se pudo borrar: " + (err && err.message || "error")); }
+});
+
+/* ---------- PLAN ---------- */
+$("guides").innerHTML = GUIDES.map(([n, t, d, id]) =>
+  `<a class="guide" href="${NOTION + id}" target="_blank" rel="noopener"><span class="n">${n}</span><span><b>${esc(t)}</b><span>${esc(d)}</span></span></a>`).join("");
+
+/* ---------- arranque ---------- */
+route(); renderDecade(); renderHoy(); renderOps(); renderDinero();
+
+(async () => {
+  const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+  const uid = user ? await user.id() : null;
+  if (!db || !uid) { setStatus("Inicia sesión en claude.ai para guardar tu registro. Mientras tanto puedes marcar, pero no se guarda."); return; }
+  ref = db.collection("data/users/" + uid);
+  ingRef = db.collection("data/users/" + uid + "/app/ingresos");
+  const cutoff = key(addDays(today(), -400));
+  const timer = setTimeout(() => setStatus("Tu registro todavía no responde. Revisa tu conexión; lo que marques se guardará cuando vuelva."), 10000);
+  ref.where("fecha", ">=", cutoff).onSnapshot(snap => {
+    snap.docs.forEach(d => { const v = d.data(); if (v && v.fecha && v.h) days.set(v.fecha, { h: { ...v.h }, nota: v.nota || "" }); });
+    snap.docChanges().forEach(c => { if (c.type === "removed") days.delete(c.doc.id); });
+    if (!snap.metadata.fromCache) { clearTimeout(timer); setStatus(snap.empty ? "Registro listo. Marca tu primer hábito de hoy." : "Registro sincronizado. Solo tú lo ves."); }
+    renderHoy();
+  }, err => { clearTimeout(timer); setStatus("No se pudo abrir tu registro (" + (err.code || "error") + ")."); });
+  ingRef.orderBy("fecha", "desc").limit(1000).onSnapshot(snap => {
+    ingresos.clear();
+    snap.docs.forEach(d => { const v = d.data(); if (v && v.fecha) ingresos.set(d.id, { fecha: v.fecha, via: v.via || "Otro", det: v.det || "", ing: +v.ing || 0, cos: +v.cos || 0, hor: +v.hor || 0 }); });
+    renderDinero();
+  }, err => setStatus("No se pudieron abrir tus ingresos (" + (err.code || "error") + ")."));
+})();
+</script>
