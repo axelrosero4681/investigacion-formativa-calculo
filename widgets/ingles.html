@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frase en inglés del día</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.en{font-size:22px;font-weight:600;line-height:1.3;margin:8px 0 4px}
+.es{color:var(--muted)}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.steps{margin:12px 0 0;padding-left:1.2em;font-size:13.5px;display:grid;gap:3px}
+.steps li.done{color:var(--ok);text-decoration:line-through}
+.hide{filter:blur(6px);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="eyebrow" id="meta">Frase del día</div>
+<div class="en" id="en" lang="en">—</div>
+<div class="es hide" id="es" title="Toca para ver la traducción">—</div>
+<div class="ctl">
+  <button id="play" class="on">🔊 Escuchar</button>
+  <button id="slow">🐢 Lento</button>
+  <button id="prev">‹ Ayer</button>
+  <button id="next">Mañana ›</button>
+</div>
+<ol class="steps" id="steps">
+  <li data-s="0">🎧 La escucho 3 veces (sin mirar la traducción)</li>
+  <li data-s="1">🗣️ La repito en voz alta 5 veces, igual de rápido</li>
+  <li data-s="2">✍️ La escribo completa en la libreta verde → ✅ Inglés cumplido</li>
+</ol>
+<script>
+// A2 → B1: frases para la U, el trabajo, la casa y la vida diaria
+const F = [
+["I'm working on it right now.","Estoy trabajando en eso ahora mismo."],
+["Could you say that again, please?","¿Podría repetir eso, por favor?"],
+["I didn't get that. Can you explain it in another way?","No lo entendí. ¿Puede explicarlo de otra forma?"],
+["What does this word mean?","¿Qué significa esta palabra?"],
+["I have a question about the homework.","Tengo una pregunta sobre la tarea."],
+["When is the deadline?","¿Cuándo es la fecha límite?"],
+["I'll send it before Friday.","Lo envío antes del viernes."],
+["Let me think about it for a second.","Déjame pensarlo un segundo."],
+["I'm not sure, but I think it's correct.","No estoy seguro, pero creo que es correcto."],
+["That makes sense.","Eso tiene sentido."],
+["I usually wake up at six.","Normalmente me levanto a las seis."],
+["I go running before breakfast.","Salgo a correr antes del desayuno."],
+["I help my family at home every day.","Ayudo a mi familia en casa todos los días."],
+["I'm studying data science and AI.","Estudio ciencia de datos e inteligencia artificial."],
+["My favorite subject is programming.","Mi materia favorita es programación."],
+["Probability is hard, but I'm getting better.","Probabilidad es difícil, pero estoy mejorando."],
+["I learn better when I explain things out loud.","Aprendo mejor cuando explico las cosas en voz alta."],
+["I made a mistake, and I learned from it.","Cometí un error y aprendí de él."],
+["Practice makes progress.","La práctica trae progreso."],
+["I'd like to improve my English.","Me gustaría mejorar mi inglés."],
+["How long have you been studying English?","¿Hace cuánto estudias inglés?"],
+["I've been studying English for two years.","Estudio inglés desde hace dos años."],
+["I'm looking for my first clients.","Estoy buscando mis primeros clientes."],
+["I build simple websites for small businesses.","Hago páginas web sencillas para negocios pequeños."],
+["How much does it cost?","¿Cuánto cuesta?"],
+["The price includes support for one month.","El precio incluye soporte por un mes."],
+["Can we schedule a call for Thursday?","¿Podemos agendar una llamada para el jueves?"],
+["Thank you for your time.","Gracias por su tiempo."],
+["I'll get back to you tomorrow.","Le respondo mañana."],
+["Let me know if you have any questions.","Avíseme si tiene alguna pregunta."],
+["It depends on the data.","Depende de los datos."],
+["The data shows a clear pattern.","Los datos muestran un patrón claro."],
+["On average, I sleep seven hours.","En promedio, duermo siete horas."],
+["The chance of rain is high today.","La probabilidad de lluvia es alta hoy."],
+["What's the probability of getting two heads?","¿Cuál es la probabilidad de sacar dos caras?"],
+["The results are not what I expected.","Los resultados no son lo que esperaba."],
+["I need to clean the data first.","Primero necesito limpiar los datos."],
+["The code is running without errors.","El código corre sin errores."],
+["I fixed the bug.","Arreglé el error del código."],
+["Could you check my work?","¿Podrías revisar mi trabajo?"],
+["I'm proud of what I did this week.","Estoy orgulloso de lo que hice esta semana."],
+["One bad day doesn't define me.","Un día malo no me define."],
+["I keep my promises.","Cumplo mis promesas."],
+["Hard things first.","Lo difícil primero."],
+["I'm tired, but I'll do the minimum.","Estoy cansado, pero haré el mínimo."],
+["I'm going to bed early tonight.","Esta noche me voy a dormir temprano."],
+["I put my phone outside my room.","Dejo mi celular fuera de mi cuarto."],
+["I spend two hours outside every morning.","Paso dos horas afuera cada mañana."],
+["I take care of the chickens.","Cuido a las gallinas."],
+["We grow cassava and pineapple on the farm.","Sembramos yuca y piña en la finca."],
+["It's very hot and humid here.","Aquí hace mucho calor y humedad."],
+["I cooked lunch for my family.","Cociné el almuerzo para mi familia."],
+["Can I help you with anything?","¿Le puedo ayudar en algo?"],
+["I'm saving money for my driver's license.","Estoy ahorrando para mi licencia de conducir."],
+["I'll think twice before I buy it.","Lo pensaré dos veces antes de comprarlo."],
+["Is it a need or a want?","¿Es una necesidad o un gusto?"],
+["I'm applying for a scholarship.","Estoy postulando a una beca."],
+["I'd like to do a master's degree abroad.","Me gustaría hacer una maestría en el extranjero."],
+["We are a team of three students.","Somos un equipo de tres estudiantes."],
+["Our project solves a real problem in our town.","Nuestro proyecto resuelve un problema real de nuestro pueblo."],
+["Let me show you how it works.","Déjeme mostrarle cómo funciona."],
+["First, … Then, … Finally, …","Primero, … Luego, … Por último, …"],
+["In my opinion, this is the best option.","En mi opinión, esta es la mejor opción."],
+["I agree with you, but…","Estoy de acuerdo contigo, pero…"],
+["What do you think about this idea?","¿Qué piensas de esta idea?"],
+["Sorry I'm late. It won't happen again.","Perdón por llegar tarde. No volverá a pasar."],
+["I'm on my way.","Voy en camino."],
+["I'll be there in ten minutes.","Llego en diez minutos."],
+["Have a great weekend!","¡Que tengas un buen fin de semana!"],
+["Merry Christmas and a happy New Year!","¡Feliz Navidad y próspero Año Nuevo!"],
+["This year I want to finish what I start.","Este año quiero terminar lo que empiezo."],
+["I'm getting closer to my goal.","Me estoy acercando a mi meta."],
+["I've already finished the first part.","Ya terminé la primera parte."],
+["I haven't started yet, but I will today.","Todavía no empiezo, pero lo haré hoy."],
+["If I study every day, I will pass the exam.","Si estudio todos los días, pasaré el examen."],
+["If it rains, I'll train at home.","Si llueve, entrenaré en casa."],
+["I used to waste a lot of time on my phone.","Antes perdía mucho tiempo en el celular."],
+["Now I read for thirty minutes a day.","Ahora leo treinta minutos al día."],
+["The book I'm reading is about money.","El libro que estoy leyendo es sobre dinero."],
+["Can you recommend a good book?","¿Me puedes recomendar un buen libro?"],
+["I'm interested in machine learning.","Me interesa el aprendizaje automático."],
+["I want to work remotely in the future.","Quiero trabajar a distancia en el futuro."],
+["Where do you see yourself in five years?","¿Dónde te ves en cinco años?"],
+["I see myself working as a data engineer.","Me veo trabajando como ingeniero de datos."],
+["My strength is that I never give up.","Mi fortaleza es que nunca me rindo."],
+["I'm still learning, and that's okay.","Todavía estoy aprendiendo, y está bien."],
+["Small steps every day.","Pasos pequeños cada día."],
+["Discipline today, freedom tomorrow.","Disciplina hoy, libertad mañana."],
+["Thank you, God, for this day.","Gracias, Dios, por este día."],
+["Rise and shine!","¡Levántate y resplandece!"],
+];
+const pad = n => String(n).padStart(2,"0");
+function hoyEC(){ const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Guayaquil",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value])); return `${p.year}-${p.month}-${p.day}`; }
+const base = Date.parse("2026-12-08T12:00:00Z");
+let off = 0;
+const $ = id => document.getElementById(id);
+function idxFor(o){ const d = Math.round((Date.parse(hoyEC()+"T12:00:00Z") - base)/864e5) + o; return ((d % F.length) + F.length) % F.length; }
+function pintar(){
+  const i = idxFor(off);
+  $("en").textContent = F[i][0];
+  $("es").textContent = F[i][1];
+  $("es").classList.add("hide");
+  $("meta").textContent = (off === 0 ? "Frase de hoy" : off < 0 ? "Frase de ayer" : "Frase de mañana") + ` · ${i+1} de ${F.length}`;
+  const k = "ingles-" + hoyEC(); let hechos = []; try { hechos = JSON.parse(localStorage.getItem(k) || "[]"); } catch {}
+  document.querySelectorAll("#steps li").forEach(li => li.classList.toggle("done", off === 0 && hechos.includes(+li.dataset.s)));
+}
+function hablar(rate){
+  if (!("speechSynthesis" in window)) { $("play").textContent = "Sin audio aquí"; return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance($("en").textContent); u.lang = "en-US"; u.rate = rate;
+  const v = speechSynthesis.getVoices().find(v => /^en[-_]US/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^en/i.test(v.lang));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+$("play").onclick = () => hablar(0.95);
+$("slow").onclick = () => hablar(0.65);
+$("prev").onclick = () => { off = Math.max(off-1, -7); pintar(); };
+$("next").onclick = () => { off = Math.min(off+1, 1); pintar(); };
+$("es").onclick = () => $("es").classList.remove("hide");
+$("steps").onclick = e => {
+  const li = e.target.closest("li"); if (!li || off !== 0) return;
+  const k = "ingles-" + hoyEC(); let h = []; try { h = JSON.parse(localStorage.getItem(k) || "[]"); } catch {}
+  const s = +li.dataset.s; h = h.includes(s) ? h.filter(x => x !== s) : [...h, s];
+  try { localStorage.setItem(k, JSON.stringify(h)); } catch {}
+  pintar();
+};
+pintar();
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Problema de Probabilidad del día</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.q{font-size:16px;margin:8px 0 0}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.box{margin-top:12px;display:none}
+.box.show{display:block}
+.box p{margin:4px 0}
+.f{font-family:var(--mono);font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;display:inline-block;margin:2px 0}
+.ans{font:600 18px var(--mono);color:var(--ok)}
+.tag{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="eyebrow" id="meta">Problema del día</div>
+<p class="q" id="q">—</p>
+<div class="ctl">
+  <button id="pista">💡 Pista</button>
+  <button id="sol" class="on">✅ Solución</button>
+  <button id="otro">🎲 Otro problema</button>
+</div>
+<div class="card box" id="boxPista"></div>
+<div class="card box" id="boxSol"></div>
+<p class="muted" style="font-size:12.5px;margin:10px 0 0">Lo hago a mano primero y reviso con la calculadora. Si me equivoqué, lo paso al ❌ Banco de Errores.</p>
+<script>
+// Generador con semilla: el mismo problema todo el día; "Otro" da uno nuevo
+function rng(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const C = (n,k) => { if (k<0||k>n) return 0; let r = 1; for (let i=1;i<=k;i++) r = r*(n-k+i)/i; return r; };
+const fact = n => { let r = 1; for (let i=2;i<=n;i++) r*=i; return r; };
+const r4 = x => x.toFixed(4).replace(".", ",");
+const n2 = x => String(x).replace(".", ",");
+function erf(x){ const t=1/(1+0.3275911*Math.abs(x)); const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x); return x>=0?y:-y; }
+const Phi = z => 0.5*(1+erf(z/Math.SQRT2));
+
+const TIPOS = [
+  r => { // binomial exacta
+    const n = 5 + Math.floor(r()*8), p = [0.2,0.25,0.3,0.4,0.6,0.7][Math.floor(r()*6)], k = 1 + Math.floor(r()*(n-2));
+    const v = C(n,k)*p**k*(1-p)**(n-k);
+    return { t:"Binomial", q:`Un estudiante responde al azar un quiz de ${n} preguntas. La probabilidad de acertar cada una es ${n2(p)}. ¿Cuál es la probabilidad de acertar exactamente ${k}?`,
+      pista:`Ensayos independientes, mismo p, cuento éxitos en n intentos → <b>Binomial(n = ${n}, p = ${n2(p)})</b>.<br><span class="f">P(X = k) = C(n, k) · pᵏ · (1 − p)ⁿ⁻ᵏ</span>`,
+      sol:`<span class="f">C(${n}, ${k}) = ${C(n,k)}</span><br><span class="f">P = ${C(n,k)} · ${n2(p)}^${k} · ${n2(+(1-p).toFixed(2))}^${n-k}</span>`, v };
+  },
+  r => { // binomial acumulada
+    const n = 6 + Math.floor(r()*6), p = [0.1,0.15,0.2,0.3][Math.floor(r()*4)], k = 1 + Math.floor(r()*2);
+    let v = 0; for (let i=0;i<=k;i++) v += C(n,i)*p**i*(1-p)**(n-i);
+    return { t:"Binomial acumulada", q:`El ${Math.round(p*100)} % de los huevos de un gallinero sale con la cáscara rota. Si reviso ${n} huevos, ¿cuál es la probabilidad de encontrar como máximo ${k} rotos?`,
+      pista:`"Como máximo ${k}" = P(X ≤ ${k}) = P(X = 0) + … + P(X = ${k}), con <b>Binomial(${n}, ${n2(p)})</b>.`,
+      sol: Array.from({length:k+1},(_,i)=>`<span class="f">P(X = ${i}) = ${r4(C(n,i)*p**i*(1-p)**(n-i))}</span>`).join("<br>") + `<br>Sumo los ${k+1} términos.`, v };
+  },
+  r => { // geométrica
+    const p = [0.1,0.2,0.25,0.3][Math.floor(r()*4)], k = 2 + Math.floor(r()*5);
+    const v = (1-p)**(k-1)*p;
+    return { t:"Geométrica", q:`Llamo a negocios para ofrecer mi servicio. Cada uno acepta con probabilidad ${n2(p)}. ¿Cuál es la probabilidad de que el primer "sí" llegue en la llamada número ${k}?`,
+      pista:`Repito hasta el primer éxito → <b>Geométrica(p = ${n2(p)})</b>.<br><span class="f">P(X = k) = (1 − p)ᵏ⁻¹ · p</span>`,
+      sol:`${k-1} fracasos seguidos y luego un éxito:<br><span class="f">P = ${n2(+(1-p).toFixed(2))}^${k-1} · ${n2(p)}</span>`, v };
+  },
+  r => { // hipergeométrica
+    const N = 12 + Math.floor(r()*9), K = 3 + Math.floor(r()*4), n = 3 + Math.floor(r()*3), k = 1 + Math.floor(r()*Math.min(K-1,n-1));
+    const v = C(K,k)*C(N-K,n-k)/C(N,n);
+    return { t:"Hipergeométrica", q:`En una caja hay ${N} componentes y ${K} están dañados. Saco ${n} sin reposición. ¿Cuál es la probabilidad de que exactamente ${k} estén dañados?`,
+      pista:`Sin reposición y población finita → <b>Hipergeométrica(N = ${N}, K = ${K}, n = ${n})</b>.<br><span class="f">P(X = k) = C(K, k) · C(N − K, n − k) / C(N, n)</span>`,
+      sol:`<span class="f">C(${K}, ${k}) = ${C(K,k)}</span> · <span class="f">C(${N-K}, ${n-k}) = ${C(N-K,n-k)}</span> / <span class="f">C(${N}, ${n}) = ${C(N,n)}</span>`, v };
+  },
+  r => { // Poisson
+    const lam = [1.5,2,2.5,3,4][Math.floor(r()*5)], k = Math.floor(r()*5);
+    const v = Math.exp(-lam)*lam**k/fact(k);
+    return { t:"Poisson", q:`A una tienda llegan en promedio ${n2(lam)} clientes por hora. ¿Cuál es la probabilidad de que en una hora lleguen exactamente ${k}?`,
+      pista:`Conteo de eventos en un intervalo con un promedio λ → <b>Poisson(λ = ${n2(lam)})</b>.<br><span class="f">P(X = k) = e^(−λ) · λᵏ / k!</span>`,
+      sol:`<span class="f">P = e^(−${n2(lam)}) · ${n2(lam)}^${k} / ${k}!</span><br><span class="f">e^(−${n2(lam)}) = ${r4(Math.exp(-lam))}</span> · <span class="f">${k}! = ${fact(k)}</span>`, v };
+  },
+  r => { // exponencial
+    const media = [5,8,10,12,15][Math.floor(r()*5)], t = [3,5,10,15,20][Math.floor(r()*5)], mayor = r() < 0.5;
+    const lam = 1/media, v = mayor ? Math.exp(-lam*t) : 1-Math.exp(-lam*t);
+    return { t:"Exponencial", q:`El tiempo de espera de un bus sigue una distribución exponencial con media de ${media} minutos. ¿Cuál es la probabilidad de esperar ${mayor ? "más" : "menos"} de ${t} minutos?`,
+      pista:`Tiempo hasta un evento → <b>Exponencial con λ = 1 / media = 1/${media}</b>.<br><span class="f">P(X > t) = e^(−λt)</span> · <span class="f">P(X ≤ t) = 1 − e^(−λt)</span>`,
+      sol:`<span class="f">λt = ${t}/${media} = ${n2(+(t/media).toFixed(4))}</span><br><span class="f">e^(−${n2(+(t/media).toFixed(4))}) = ${r4(Math.exp(-lam*t))}</span>${mayor ? "" : "<br>Le resto a 1."}`, v };
+  },
+  r => { // normal
+    const mu = [60,65,70,75][Math.floor(r()*4)], s = [5,8,10][Math.floor(r()*3)], x = mu + [-1.5,-1,-0.5,0.5,1,1.5,2][Math.floor(r()*7)]*s, menor = r() < 0.5;
+    const z = (x-mu)/s, v = menor ? Phi(z) : 1-Phi(z);
+    return { t:"Normal", q:`Las notas de un examen siguen una normal con media ${mu} y desviación estándar ${s}. ¿Qué proporción de estudiantes saca ${menor ? "menos" : "más"} de ${n2(x)}?`,
+      pista:`Estandarizo: <span class="f">z = (x − μ) / σ</span> y busco en la tabla de la normal estándar.`,
+      sol:`<span class="f">z = (${n2(x)} − ${mu}) / ${s} = ${n2(+z.toFixed(2))}</span><br><span class="f">Φ(${n2(+z.toFixed(2))}) = ${r4(Phi(z))}</span>${menor ? "" : "<br>Le resto a 1 (cola derecha)."}`, v };
+  },
+];
+function hoyEC(){ const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Guayaquil",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value])); return `${p.year}-${p.month}-${p.day}`; }
+const seed0 = +hoyEC().replace(/-/g,"");
+let extra = 0;
+const $ = id => document.getElementById(id);
+function nuevo(){
+  const r = rng(seed0*31 + extra*7919);
+  const tipo = TIPOS[Math.floor(r()*TIPOS.length)], P = tipo(r);
+  $("meta").innerHTML = `${extra === 0 ? "Problema del día" : "Problema extra " + extra} · <span class="tag">${P.t}</span>`;
+  $("q").textContent = P.q;
+  $("boxPista").innerHTML = `<p><b>Pista:</b> ${P.pista}</p>`;
+  $("boxSol").innerHTML = `<p><b>Distribución:</b> ${P.t}</p><p>${P.sol}</p><p>Resultado: <span class="ans">${r4(P.v)}</span> <span class="muted">(${(P.v*100).toFixed(2).replace(".",",")} %)</span></p>`;
+  $("boxPista").classList.remove("show"); $("boxSol").classList.remove("show");
+  $("meta").querySelector(".tag").textContent = "Adivina la distribución";
+  $("pista").onclick = () => { $("boxPista").classList.add("show"); $("meta").querySelector(".tag").textContent = P.t; };
+  $("sol").onclick = () => { $("boxSol").classList.add("show"); $("meta").querySelector(".tag").textContent = P.t; };
+}
+$("otro").onclick = () => { extra++; nuevo(); };
+nuevo();
+</script>
+</body>
+</html>
